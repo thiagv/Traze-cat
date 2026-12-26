@@ -200,7 +200,14 @@ function preview(){
 function download(blob,name){
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
-function backup(){download(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),'Traze-backup-'+today()+'.json');notify('Backup downloaded')}
+async function backup(){
+ try{
+   const snapshot=JSON.parse(JSON.stringify(state));
+   snapshot.matrixOriginals=await backupMatrixImages(snapshot);
+   download(new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'}),'Traze-backup-'+today()+'.json');
+   notify('Backup downloaded');
+ }catch(err){notify(err.message||'Unable to back up screenshots.')}
+}
 async function restoreFile(e){
  const file=e.target.files[0];if(!file)return;
  try{
@@ -208,7 +215,10 @@ async function restoreFile(e){
    if(d.version!==1||!p||!['junior','senior'].includes(p.role)||!Array.isArray(d.evidence)||!d.answers||typeof d.answers!=='object')throw Error();
    if(d.evidence.some(x=>!x||!['bug','feature'].includes(x.type)||typeof x.title!=='string'||typeof x.project!=='string'||typeof x.date!=='string'||typeof x.id!=='string'||(x.link&&!validLink(x.link))))throw Error();
    if(typeof p.name!=='string')throw Error();
-   confirmModal('Restore backup','This replaces the current workspace with the selected backup.',()=>{state=d;migrateWorkspace();save();render();notify('Backup restored')});
+   confirmModal('Restore backup','This replaces the current workspace with the selected backup.',async()=>{
+     try{await restoreMatrixImages(d);const previous=state;state=d;migrateWorkspace();if(!save()){state=previous;return}render();notify('Backup restored')}
+     catch(err){notify(err.message||'Unable to restore screenshots.')}
+   });
  }catch(err){notify('This file is not a valid Traze backup.')}
  e.target.value='';
 }

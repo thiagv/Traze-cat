@@ -81,3 +81,6 @@ main{max-width:1500px;margin:0 auto;padding:30px 34px 50px}.page-heading{display
 .matrix-group+.matrix-group{margin-top:4px}
 @media(max-width:1150px){.evidence-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:780px){.evidence-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.matrix-fields{grid-template-columns:1fr}.matrix-card{padding:16px}.matrix-settings{padding:16px}}
+
+.matrix-paste{justify-self:start}
+.matrix-paste-hint{color:var(--muted);line-height:1.4}
