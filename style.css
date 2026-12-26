@@ -41,3 +41,17 @@ main{max-width:1500px;margin:0 auto;padding:30px 34px 50px}.page-heading{display
 [hidden]{display:none!important}
 .case-entry{gap:14px}
 #actual[readonly]{background:#f5f6f7}
+.matrix-settings{display:grid;gap:16px;margin-bottom:18px}
+.matrix-cards{display:grid;gap:0}
+.matrix-card{padding:18px 20px;border-bottom:1px solid var(--line)}
+.matrix-card:last-child{border-bottom:0}
+.matrix-card-head,.matrix-select{display:flex;align-items:flex-start;gap:10px}
+.matrix-card-head{justify-content:space-between;margin-bottom:14px}
+.matrix-select input{margin-top:4px;accent-color:#9b7800}
+.matrix-select small,.matrix-image small{display:block;color:var(--muted);margin-top:3px}
+.matrix-fields{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2fr);gap:18px}
+.matrix-image{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.matrix-image img{width:auto;height:auto;max-width:150px;max-height:74px;object-fit:contain;border:1px solid var(--line);border-radius:5px}
+.matrix-comments{min-height:95px}
+.page-heading:has([data-action="excel"]){flex-wrap:wrap}
+@media(max-width:780px){.matrix-fields{grid-template-columns:1fr}.matrix-card{padding:15px}}

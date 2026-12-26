@@ -23,7 +23,7 @@ const paths = {
  file:'<path d="M6 3h8l5 5v13H6zM14 3v6h5M9 13h7m-7 4h7"/>'
 };
 const icon = name => '<svg viewBox="0 0 24 24" aria-hidden="true">'+(paths[name]||'')+'</svg>';
-const navItems=[['overview','Overview','grid'],['evidence','Evidence log','log'],['objectives','Performance objectives','target'],['settings','Settings','settings']];
+const navItems=[['overview','Overview','grid'],['evidence','Evidence log','log'],['matrix','Traceability Matrix','file'],['objectives','Performance objectives','target'],['settings','Settings','settings']];
 const objectives=window.TRAZE_TEMPLATE.objectives;
 const storageKey='traze.workspace.v1';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -32,7 +32,7 @@ let state=fresh(), storageOK=true;
 try{const raw=localStorage.getItem(storageKey);if(raw){const data=JSON.parse(raw);if(data.version===1&&data.profile&&Array.isArray(data.evidence)&&data.answers) state=data}}catch(e){storageOK=false}
 let page='overview', selected='1.1', filter='all', search='', modalKind='', editingId=null, toastTimer;
 function notify(message){const el=$('#toast');el.textContent=message;el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display='none',3000)}
-function save(){try{localStorage.setItem(storageKey,JSON.stringify(state));storageOK=true}catch(e){storageOK=false;notify('Local storage is unavailable. Download a backup to keep your changes.')} }
+function save(){try{localStorage.setItem(storageKey,JSON.stringify(state));storageOK=true;return true}catch(e){storageOK=false;notify('Local storage is unavailable or full. Download a backup to keep your changes.');return false} }
 function scope(){return state.evidence.slice()}
 function migrateWorkspace(){
  const p=state.profile;
@@ -71,6 +71,7 @@ function render(){
  $('#local-icon').innerHTML=icon('device');
  if(page==='overview')renderOverview();
  if(page==='evidence')renderEvidence();
+ if(page==='matrix')renderMatrix();
  if(page==='objectives')renderObjectives();
  if(page==='settings')renderSettings();
 }
@@ -104,7 +105,7 @@ function evidenceTable(items,editable){
 function renderEvidence(){
  const items=evidenceRows().filter(e=>(filter==='all'||e.type===filter||(filter==='testcase'&&e.type==='legacy'))&&
    [e.title,e.project,e.feature||'',e.number||'',e.notes||''].join(' ').toLowerCase().includes(search.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date));
- $('#main').innerHTML='<div class="page-heading"><div><h1>Evidence log</h1><p>Manage the bugs and test cases used in your review.</p></div><div class="actions"><button class="btn secondary" data-action="excel">'+icon('download')+' Export Evidence</button><button class="btn" data-action="add">'+icon('plus')+' Log Evidence</button></div></div>'+
+ $('#main').innerHTML='<div class="page-heading"><div><h1>Evidence log</h1><p>Manage the bugs and test cases used in your review.</p></div><div class="actions"><button class="btn" data-action="add">'+icon('plus')+' Log Evidence</button></div></div>'+
  '<div class="toolbar"><input id="search" aria-label="Search evidence" placeholder="Search evidence, feature or project" value="'+esc(search)+'"><select id="filter" aria-label="Filter evidence type">'+[['all','All types'],['bug','Bugs'],['testcase','Test cases']].map(([v,l])=>'<option value="'+v+'" '+(filter===v?'selected':'')+'>'+l+'</option>').join('')+'</select></div>'+
  '<section class="panel"><div class="panel-head"><h2>Review evidence</h2><span class="muted">'+items.length+' entries</span></div>'+(items.length?evidenceTable(items,true):emptyState('No matching evidence','Add an entry or adjust your filters.','<button class="btn secondary small" data-action="add">'+icon('plus')+' Log evidence</button>'))+'</section>';
  $('#search').addEventListener('input',e=>{search=e.target.value;const pos=e.target.selectionStart;renderEvidence();$('#search').focus();$('#search').setSelectionRange(pos,pos)});
@@ -289,7 +290,7 @@ document.addEventListener('click',e=>{
    case 'add':evidenceModal();break;
    case 'log-bug':bugModal();break;
    case 'log-case':testCaseModal();break;
-   case 'excel':exportEvidenceModal();break;
+   case 'excel':exportMatrix();break;
    case 'close':closeModal();break;
    case 'preview':preview();break;
    case 'export':exportWord();closeModal();break;

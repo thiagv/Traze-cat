@@ -44,7 +44,8 @@ function readCaseFields(prefix,id){
  const val=key=>$('#'+prefix+'-'+key).value.trim();
  const feature=val('feature')==='__new'?val('feature-name'):val('feature');
  const project=val('project')==='__new'?val('project-name'):val('project');
- const c={id:id||newId(),number:val('number'),title:val('title'),result:val('result'),date:val('date')};
+ const previous=id?linkedCase(id):null;
+ const c={id:id||newId(),number:val('number'),title:val('title'),result:val('result'),date:val('date'),...(previous&&previous.matrix?{matrix:previous.matrix}:{})};
  if(!feature||!project||!c.number||!c.title||!c.date){notify('Complete all test case fields.');return null}
  const group=state.evidence.find(f=>f.type==='feature'&&sameName(f.title,feature)&&sameName(f.project,project));
  if(group&&(group.testCases||[]).some(x=>x.id!==c.id&&sameName(x.number,c.number))){
