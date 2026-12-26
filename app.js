@@ -44,26 +44,21 @@ function permitted(o){return !o.lead||state.profile.role==='senior'}
 function generated31(){
  const projects=[];
  for(const f of state.evidence.filter(e=>e.type==='feature'&&((e.testCases||[]).length||Number(e.cases)>0))){
-   let p=projects.find(x=>sameName(x.name,f.project));
-   if(!p){p={name:f.project||'Unspecified project',features:[]};projects.push(p)}
-   if(!p.features.some(x=>sameName(x,f.title)))p.features.push(f.title);
+   const name=f.project||'Unspecified project';
+   let p=projects.find(x=>sameName(x.name,name));
+   if(!p){p={name,features:[]};projects.push(p)}
+   const count=(f.testCases||[]).length||Number(f.cases)||0;
+   let feature=p.features.find(x=>sameName(x.name,f.title));
+   if(feature)feature.count+=count;
+   else p.features.push({name:f.title,count});
  }
- if(!projects.length)return '';
- const names=projects.map(p=>p.name);
- const joinNames=xs=>xs.length<2?(xs[0]||''):xs.length===2?xs.join(' and '):xs.slice(0,-1).join(', ')+', and '+xs.at(-1);
- const multiple=projects.reduce((n,p)=>n+p.features.length,0)>1;
- return 'Contributed to '+(multiple?'multiple features':'a feature')+' across '+(names.length===1?'the '+names[0]+' project':'the '+joinNames(names)+' projects')+', taking ownership of assigned tasks and ensuring quality deliverables.\n'+
- projects.map(p=>'• '+p.name+': Worked on '+joinNames(p.features)+'.').join('\n')+
- '\nCollaborated with team members to address issues, validate changes, and keep project activities on track.';
+ return projects.map(p=>p.name+':\n'+p.features.map(f=>'• '+f.name+' ('+f.count+' test case'+(f.count===1?'':'s')+')').join('\n')).join('\n\n');
 }
 function generated32(){
- const projects=[];
- for(const b of state.evidence.filter(e=>e.type==='bug')){
-   let p=projects.find(x=>sameName(x.name,b.project));
-   if(!p){p={name:b.project||'Unspecified project',count:0};projects.push(p)}
-   p.count++;
- }
- return projects.map(p=>'Identified and logged '+p.count+' defect'+(p.count===1?'':'s')+' while working on the '+p.name+' project through thorough testing and validation. Helped identify issues early, improve application quality, and support the delivery of more stable and reliable features.').join('\n\n');
+ const bugs=state.evidence.filter(e=>e.type==='bug');
+ if(!bugs.length)return '';
+ const projects=uniqueNames(bugs.map(b=>b.project||'Unspecified project'));
+ return 'Identified and logged '+bugs.length+' bug'+(bugs.length===1?'':'s')+' for projects: '+projects.join(', ')+'. Helped identify issues early, improve application quality, and support the delivery of more stable and reliable features.';
 }
 function generated36(a){
  if(!a.choice)return '';
@@ -150,15 +145,15 @@ function renderObjectives(){
  const o=objectives.find(x=>x.id===selected),a=answers(), v=value(o.id), total=objectives.filter(permitted).length;
  const auto=['3.1','3.2','3.6'].includes(o.id);
  let extra='';
- if(o.id==='3.1')extra='<div class="notice">Generated from the features and projects in your evidence log. You can edit the wording.</div><button class="btn secondary small" data-page="evidence">Open evidence log</button>';
- if(o.id==='3.2')extra='<div class="notice">Generated from logged bugs, grouped by project.</div><button class="btn secondary small" data-page="evidence">Open evidence log</button>';
+ if(o.id==='3.1')extra='<div class="notice">Generated from your logged features and test case counts, grouped by project. You can edit the wording.</div><button class="btn secondary small" data-page="evidence">Open evidence log</button>';
+ if(o.id==='3.2')extra='<div class="notice">Generated from the total logged bugs and their project names.</div><button class="btn secondary small" data-page="evidence">Open evidence log</button>';
  if(o.id==='3.6'){
    const c=a.compliance||{};
    extra='<div class="field" style="margin-top:15px"><span class="field-label">Did you follow company standards, procedures and policies?</span><div class="choice">'+['Yes','Partially','No'].map(x=>'<label><input type="radio" name="compliance" value="'+x+'" '+(c.choice===x?'checked':'')+'> '+x+'</label>').join('')+'</div>'+
    (c.choice&&c.choice!=='Yes'?'<label for="reason">Add an explanation</label><textarea id="reason" placeholder="Describe the circumstances">'+esc(c.reason||'')+'</textarea>':'')+'</div>';
  }
  $('#main').innerHTML='<div class="page-heading"><div><h1>Performance objectives</h1><p>Complete the Actual column for your review.</p></div><button class="btn" data-action="preview">'+icon('file')+' Preview & export</button></div>'+
- '<div class="toolbar"><span class="tag '+(state.profile.role==='senior'?'lead':'junior')+'">'+(state.profile.role==='senior'?'Senior View':'Junior View')+'</span><span class="hint">'+completed()+' of '+total+' objectives filled</span><button class="btn ghost small" data-page="settings">Workspace settings</button></div>'+
+ '<div class="toolbar objective-view-toolbar"><span class="tag '+(state.profile.role==='senior'?'lead':'junior')+'">'+(state.profile.role==='senior'?'Senior View':'Junior View')+'</span><span class="hint">'+completed()+' of '+total+' objectives filled</span><button class="btn ghost small" data-page="settings">Workspace settings</button></div>'+
  '<div class="objective-layout"><section class="panel"><div class="panel-head"><h3>Objectives</h3></div><div class="objective-nav">'+objectives.map(x=>'<button class="objective-link '+(selected===x.id?'active':'')+'" data-objective="'+x.id+'" '+(!permitted(x)?'disabled style="opacity:.55"':'')+'><b>'+x.id+'</b><span>'+esc(x.title)+(x.lead?' · Lead':'')+'</span>'+(permitted(x)&&value(x.id).trim()?'<b class="mark">✓</b>':'')+'</button>').join('')+'</div></section>'+
  '<section class="panel objective-detail"><span class="tag '+(o.lead?'lead':'junior')+'">'+(o.lead?'Lead objective':'Employee objective')+'</span><h2>'+o.id+' '+esc(o.title)+'</h2><p class="muted">'+esc(o.description)+'</p><div class="target-box"><b>Target</b>'+esc(o.target)+'</div>'+extra+
  '<div class="field" style="margin-top:16px"><label for="actual">Actual</label><textarea id="actual" rows="8" '+(o.id==='3.2'?'readonly':'')+' placeholder="Describe your contribution during the review period">'+esc(v)+'</textarea><small>'+(o.id==='3.2'?'Calculated from your logged bugs by project.':auto?'Generated text can be edited. Your edits are saved locally.':'Your answer is saved automatically on this device.')+'</small></div>'+
