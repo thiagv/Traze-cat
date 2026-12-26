@@ -101,7 +101,7 @@ function buildEvidenceWorkbook(groups,layout){
  const cell=(ref,value,style)=>'<c r="'+ref+'" s="'+style+'" t="inlineStr"><is><t xml:space="preserve">'+excelText(value)+'</t></is></c>';
  const labels=['Test Case No.','Test Case Title','Screenshot','Result (Pass, Fail, In Progress)','Defects','Severity','Comments'];
  const lines=(s,width)=>String(s||'').split('\n').reduce((n,line)=>n+Math.max(1,Math.ceil(line.length/width)),0);
- const entries=[],overrides=[],usedNames=new Set();
+ const entries=[],overrides=[],usedNames=new Set(),sheetBounds=[];
  const xml=(name,body)=>entries.push([name,encoder.encode(body)]);
  function sheetName(feature){
    const base=String(feature||'Feature').replace(/[\[\]:*?\/\\]/g,' ').replace(/^'+|'+$/g,'').trim().slice(0,31)||'Feature';
@@ -127,7 +127,7 @@ function buildEvidenceWorkbook(groups,layout){
  function makeSheet(blocks,index){
    let rows='',r=1;const merges=[],images=[];
    for(const [blockIndex,g] of blocks.entries()){
-     if(blockIndex>0){rows+='<row r="'+r+'" ht="18" customHeight="1"/>';r++}
+     if(blockIndex>0){rows+='<row r="'+r+'" ht="36" customHeight="1"/>';r++}
      rows+='<row r="'+r+'" ht="34" customHeight="1">'+cell('A'+r,g.feature,1)+'</row>';
      merges.push('<mergeCell ref="A'+r+':G'+r+'"/>');r++;
      rows+='<row r="'+r+'" ht="32" customHeight="1">'+labels.map((v,j)=>cell(String.fromCharCode(65+j)+r,v,2)).join('')+'</row>';
@@ -151,17 +151,19 @@ function buildEvidenceWorkbook(groups,layout){
      xml('xl/worksheets/_rels/sheet'+index+'.xml.rels',relationships([relation('rId1','drawing','../drawings/drawing'+index+'.xml')]));
    }
    const views='<sheetViews><sheetView workbookViewId="0" showGridLines="0">'+(blocks.length===1?'<pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/>':'')+'</sheetView></sheetViews>';
-   const sheet=decl+'<worksheet xmlns="'+ns+'" xmlns:r="'+rel+'">'+views+
+   const lastRow=r-1;sheetBounds[index-1]=lastRow;
+   const sheet=decl+'<worksheet xmlns="'+ns+'" xmlns:r="'+rel+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:G'+lastRow+'"/>'+views+
    '<sheetFormatPr defaultRowHeight="20"/><cols>'+[20,58,24,38,38,18,38].map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols>'+
    '<sheetData>'+rows+'</sheetData>'+filters+'<mergeCells count="'+merges.length+'">'+merges.join('')+'</mergeCells>'+
-   '<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>'+(images.length?'<drawing r:id="rId1"/>':'')+'</worksheet>';
+   '<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>'+(images.length?'<drawing r:id="rId1"/>':'')+'</worksheet>';
    xml('xl/worksheets/sheet'+index+'.xml',sheet);
    overrides.push('<Override PartName="/xl/worksheets/sheet'+index+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>');
  }
  let filters='';
  const sheets=layout==='sheets'?groups.map(g=>({name:sheetName(g.feature),blocks:[g]})):[{name:'Traceability Matrix',blocks:groups}];
  sheets.forEach((s,i)=>{filters='';makeSheet(s.blocks,i+1)});
- xml('xl/workbook.xml',decl+'<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><bookViews><workbookView/></bookViews><sheets>'+sheets.map((s,i)=>'<sheet name="'+excelText(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>');
+ const printAreas=sheets.map((s,i)=>'<definedName name="_xlnm.Print_Area" localSheetId="'+i+'">'+excelText("'"+s.name.replace(/'/g,"''")+"'!$A$1:$G$"+sheetBounds[i])+'</definedName>').join('');
+ xml('xl/workbook.xml',decl+'<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><bookViews><workbookView/></bookViews><sheets>'+sheets.map((s,i)=>'<sheet name="'+excelText(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets><definedNames>'+printAreas+'</definedNames></workbook>');
  xml('xl/_rels/workbook.xml.rels',relationships([...sheets.map((s,i)=>relation('rId'+(i+1),'worksheet','worksheets/sheet'+(i+1)+'.xml')),relation('rId'+(sheets.length+1),'styles','styles.xml')]));
  xml('_rels/.rels',relationships([relation('rId1','officeDocument','xl/workbook.xml')]));
  xml('[Content_Types].xml',decl+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+(mediaCount?'<Default Extension="jpg" ContentType="image/jpeg"/>':'')+
