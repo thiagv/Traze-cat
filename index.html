@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traze | Evidence workspace</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><img src="logo.jpg" alt="Traze"><span>Evidence workspace</span></div>
+    <div class="nav-caption">WORKSPACE</div>
+    <nav id="navigation" aria-label="Main navigation"></nav>
+    <div class="sidebar-bottom"><div class="local-mark" id="local-icon"></div><div><strong>Local workspace</strong><small>Stored on this device</small></div></div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar"><div class="breadcrumb" id="breadcrumb"></div><div class="top-actions"><span class="saved"><i></i> Local storage</span><button class="profile" id="profile"></button></div></header>
+    <main id="main"></main>
+  </div>
+</div>
+<div id="modal-root"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="template.js"></script>
+<script src="evidence-excel.js"></script>
+<script src="case-entry.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
