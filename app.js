@@ -104,7 +104,7 @@ function evidenceTable(items,editable){
    const linked=e.type==='bug'?linkedCase(e.testCaseId):null;
    const detail=e.type==='testcase'?e.feature+' · '+e.project+' · '+e.number+' · '+e.result:
      e.type==='legacy'?e.project+' · Add individual test cases':e.project+(e.severity?' · '+e.severity:'')+(linked?' · TC '+linked.number:'');
-   const label=e.type==='bug'?'Bug':e.type==='legacy'?'Feature setup':'Test case';
+   const label=e.type==='bug'?'Bug':e.type==='legacy'?'Feature setup':editable?'TC':'Test case';
    const edit=e.type==='testcase'?'data-case-edit="'+esc(e.id)+'"':e.type==='legacy'?'data-legacy="'+esc(e.id)+'"':'data-edit="'+esc(e.id)+'"';
    const del=e.type==='testcase'?'data-case-delete="'+esc(e.id)+'"':'data-delete="'+esc(e.id)+'"';
    const feature=e.feature||(linked?linked.feature:'');
@@ -124,7 +124,7 @@ function renderEvidence(){
  const features=uniqueNames(rows.filter(e=>!evidenceProject||sameName(e.project,evidenceProject)).map(featureOf));
  if(evidenceFeature&&!features.some(f=>sameName(f,evidenceFeature)))evidenceFeature='';
  const sprintYears=evidenceYear?[Number(evidenceYear)]:availableYears();
- const sprints=sprintYears.flatMap(sprintList).sort((a,b)=>b.start.localeCompare(a.start));
+ const sprints=sprintYears.flatMap(sprintList).filter(s=>s.year>2026||(s.year===2026&&s.number>=25)).sort((a,b)=>b.start.localeCompare(a.start));
  if(evidenceSprint&&!sprints.some(s=>s.key===evidenceSprint))evidenceSprint='';
  const items=rows.filter(e=>(!evidenceYear||e.date?.slice(0,4)===evidenceYear)&&(!evidenceSprint||sprintForDate(e.date)?.key===evidenceSprint)&&(filter==='all'||e.type===filter||(filter==='testcase'&&e.type==='legacy'))&&
    (!evidenceProject||sameName(e.project,evidenceProject))&&(!evidenceFeature||sameName(featureOf(e),evidenceFeature))&&

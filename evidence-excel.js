@@ -106,19 +106,21 @@ async function restoreMatrixImages(workspace){
 function renderMatrix(){
  const groups=groupedCases(),missing=state.evidence.filter(f=>f.type==='feature'&&!(f.testCases||[]).length&&Number(f.cases)>0);
  const count=allCases().length;
- const cards=groups.map(g=>'<section class="panel matrix-group"><div class="panel-head"><h2>'+esc(g.feature)+'</h2><span class="muted">'+esc(g.project)+'</span></div><div class="matrix-cards">'+
+ const cards=groups.map(g=>'<details class="panel matrix-group"><summary class="matrix-group-summary"><span class="matrix-group-title"><strong>'+esc(g.feature)+'</strong><small>'+esc(g.project)+' · '+g.cases.length+' test case'+(g.cases.length===1?'':'s')+'</small></span><span class="matrix-group-arrow" aria-hidden="true">'+icon('down')+'</span></summary><div class="matrix-cards">'+
  g.cases.map(c=>{
    const image=matrixImage(c);
    return '<article class="matrix-card" data-matrix-id="'+esc(c.id)+'"><div class="matrix-card-head"><label class="matrix-select"><input type="checkbox" class="matrix-check" value="'+esc(c.id)+'" checked><span><b>'+esc(c.number+' · '+c.title)+'</b><small>'+esc(c.date)+'</small></span></label>'+resultTag(c.result)+'</div>'+
    '<div class="matrix-fields"><div class="field"><label>Screenshot <span class="hint">(optional)</span><input class="matrix-file" type="file" accept="image/png,image/jpeg,image/webp"></label><button type="button" class="btn secondary small matrix-paste">Paste screenshot</button><small class="matrix-paste-hint">PNG, JPEG or WebP, up to 20 MB per image. Focus Paste screenshot and press Ctrl+V / ⌘V to paste.</small><div class="matrix-image">'+(image?'<img alt="Test case screenshot" src="'+image.data+'"><button type="button" class="btn ghost small matrix-remove">Remove screenshot</button>':'<small>No screenshot added</small>')+'</div></div>'+
    '<div class="field"><label>Comments <span class="hint">(optional)</span><textarea class="matrix-comments" rows="3" placeholder="Add a comment for the Excel export">'+esc(c.matrix?.comments||'')+'</textarea></label></div></div></article>';
- }).join('')+'</div></section>').join('');
+ }).join('')+'</div></details>').join('');
  $('#main').innerHTML='<div class="page-heading"><div><h1>Traceability Matrix</h1><p>Prepare test evidence and export a formatted Excel workbook.</p></div><button class="btn" data-action="excel" '+(!count?'disabled':'')+'>'+icon('download')+' Export Excel</button></div>'+
  '<div class="panel panel-body matrix-settings"><div class="field"><label for="matrix-filename">Excel File name</label><input id="matrix-filename" value="'+esc(state.matrixFileName||state.matrixHeading||'')+'" placeholder="e.g. Sprint 12 Traceability Matrix"><small>Each feature name is used as its table heading.</small></div>'+
  '<div id="matrix-layout" class="matrix-layout" hidden><span class="field-label">Excel layout</span><label><input type="radio" name="matrix-layout" value="single" checked> One worksheet with a table per feature</label><label><input type="radio" name="matrix-layout" value="sheets"> Separate worksheet per feature</label></div>'+
- '<div class="export-select-head"><strong id="matrix-count">'+count+' selected</strong><button type="button" class="btn secondary small" id="matrix-toggle" '+(!count?'disabled':'')+'>Deselect all</button></div><p class="hint">Choose test cases to include. Linked defects and severity are added automatically.</p></div>'+
+ '<div class="export-select-head"><strong id="matrix-count">'+count+' selected</strong><button type="button" class="btn secondary small" id="matrix-toggle" '+(!count?'disabled':'')+'>Deselect all</button></div><p class="hint">Expand a feature to view its test cases. Selected cases are included in the export. Linked defects and severity are added automatically.</p></div>'+
  (missing.length?'<p class="notice">'+missing.length+' older feature(s) need individual test cases before they can be exported.</p>':'')+
  '<div class="section-stack">'+(cards||emptyState('No test cases yet','Log test cases in the evidence log to prepare a matrix.','<button class="btn secondary" data-page="evidence">Open evidence log</button>'))+'</div>';
+ const panels=[...document.querySelectorAll('details.matrix-group')];
+ panels.forEach(panel=>panel.addEventListener('toggle',()=>{if(panel.open)panels.forEach(other=>{if(other!==panel)other.open=false})}));
  const checks=()=>[...document.querySelectorAll('.matrix-check')];
  function sync(){const chosen=new Set(checks().filter(x=>x.checked).map(x=>x.value)),n=chosen.size;$('#matrix-count').textContent=n+' selected';$('#matrix-toggle').textContent=n===count&&n?'Deselect all':'Select all';$('#matrix-layout').hidden=groupedCases().filter(g=>g.cases.some(c=>chosen.has(c.id))).length<2}
  $('#matrix-filename').oninput=e=>{state.matrixFileName=e.target.value;save()};
