@@ -110,7 +110,7 @@ function renderMatrix(){
  g.cases.map(c=>{
    const image=matrixImage(c);
    return '<article class="matrix-card" data-matrix-id="'+esc(c.id)+'"><div class="matrix-card-head"><label class="matrix-select"><input type="checkbox" class="matrix-check" value="'+esc(c.id)+'" checked><span><b>'+esc(c.number+' · '+c.title)+'</b><small>'+esc(c.date)+'</small></span></label>'+resultTag(c.result)+'</div>'+
-   '<div class="matrix-fields"><div class="field"><label>Screenshot <span class="hint">(optional)</span><input class="matrix-file" type="file" accept="image/png,image/jpeg,image/webp"></label><button type="button" class="btn secondary small matrix-paste">Paste screenshot</button><small class="matrix-paste-hint">Or focus Paste screenshot and press Ctrl+V / ⌘V.</small><div class="matrix-image">'+(image?'<img alt="Test case screenshot" src="'+image.data+'"><button type="button" class="btn ghost small matrix-remove">Remove screenshot</button>':'<small>No screenshot added</small>')+'</div></div>'+
+   '<div class="matrix-fields"><div class="field"><label>Screenshot <span class="hint">(optional)</span><input class="matrix-file" type="file" accept="image/png,image/jpeg,image/webp"></label><button type="button" class="btn secondary small matrix-paste">Paste screenshot</button><small class="matrix-paste-hint">PNG, JPEG or WebP, up to 20 MB per image. Focus Paste screenshot and press Ctrl+V / ⌘V to paste.</small><div class="matrix-image">'+(image?'<img alt="Test case screenshot" src="'+image.data+'"><button type="button" class="btn ghost small matrix-remove">Remove screenshot</button>':'<small>No screenshot added</small>')+'</div></div>'+
    '<div class="field"><label>Comments <span class="hint">(optional)</span><textarea class="matrix-comments" rows="3" placeholder="Add a comment for the Excel export">'+esc(c.matrix?.comments||'')+'</textarea></label></div></div></article>';
  }).join('')+'</div></section>').join('');
  $('#main').innerHTML='<div class="page-heading"><div><h1>Traceability Matrix</h1><p>Prepare test evidence and export a formatted Excel workbook.</p></div><button class="btn" data-action="excel" '+(!count?'disabled':'')+'>'+icon('download')+' Export Excel</button></div>'+
@@ -227,7 +227,7 @@ function buildEvidenceWorkbook(groups,layout,originals=new Map()){
      drawing(images,index);
      xml('xl/worksheets/_rels/sheet'+index+'.xml.rels',relationships([relation('rId1','drawing','../drawings/drawing'+index+'.xml')]));
    }
-   const views='<sheetViews><sheetView workbookViewId="0" showGridLines="0">'+(blocks.length===1?'<pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/>':'')+'</sheetView></sheetViews>';
+   const views='<sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews>';
    const lastRow=r-1;sheetBounds[index-1]=lastRow;
    const sheet=decl+'<worksheet xmlns="'+ns+'" xmlns:r="'+rel+'"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:G'+lastRow+'"/>'+views+
    '<sheetFormatPr defaultRowHeight="20"/><cols>'+[20,58,24,38,38,18,38].map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols>'+
