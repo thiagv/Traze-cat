@@ -126,7 +126,8 @@ function buildEvidenceWorkbook(groups,layout){
  let mediaCount=0;
  function makeSheet(blocks,index){
    let rows='',r=1;const merges=[],images=[];
-   for(const g of blocks){
+   for(const [blockIndex,g] of blocks.entries()){
+     if(blockIndex>0){rows+='<row r="'+r+'" ht="18" customHeight="1"/>';r++}
      rows+='<row r="'+r+'" ht="34" customHeight="1">'+cell('A'+r,g.feature,1)+'</row>';
      merges.push('<mergeCell ref="A'+r+':G'+r+'"/>');r++;
      rows+='<row r="'+r+'" ht="32" customHeight="1">'+labels.map((v,j)=>cell(String.fromCharCode(65+j)+r,v,2)).join('')+'</row>';
@@ -144,13 +145,12 @@ function buildEvidenceWorkbook(groups,layout){
        rows+='<row r="'+r+'" ht="'+height+'" customHeight="1">'+vals.map((v,j)=>cell(String.fromCharCode(65+j)+r,v,j===3?resultStyle:3)).join('')+'</row>';
        r++;
      }
-     r+=2;
    }
    if(images.length){
      drawing(images,index);
      xml('xl/worksheets/_rels/sheet'+index+'.xml.rels',relationships([relation('rId1','drawing','../drawings/drawing'+index+'.xml')]));
    }
-   const views='<sheetViews><sheetView workbookViewId="0">'+(blocks.length===1?'<pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/>':'')+'</sheetView></sheetViews>';
+   const views='<sheetViews><sheetView workbookViewId="0" showGridLines="0">'+(blocks.length===1?'<pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/>':'')+'</sheetView></sheetViews>';
    const sheet=decl+'<worksheet xmlns="'+ns+'" xmlns:r="'+rel+'">'+views+
    '<sheetFormatPr defaultRowHeight="20"/><cols>'+[20,58,24,38,38,18,38].map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols>'+
    '<sheetData>'+rows+'</sheetData>'+filters+'<mergeCells count="'+merges.length+'">'+merges.join('')+'</mergeCells>'+
