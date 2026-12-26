@@ -37,6 +37,6 @@ Use Log Evidence to log a bug or a test case. Select an existing feature and pro
 
 Bugs record severity and can optionally link to a test case. For an unlinked bug, select or create a project. A test case can also be created while logging a bug.
 
-Performance Objectives calculates the test case count and lists the individual cases for each feature automatically. Older feature records with only a count remain visible for adding individual cases.
+Performance Objectives calculates the test case count for each feature automatically and lists the feature name with its count. Older feature records with only a count remain visible for adding individual cases.
 
 Use Export Evidence to select test cases and enter the workbook heading. The Excel file includes bug links and severity, colors result cells, and leaves Screenshot and Comments blank for manual entry.

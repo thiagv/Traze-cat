@@ -49,7 +49,7 @@ function generated32(){
  else if(bugs.length)parts.push('Bugs logged: '+bugs.map(b=>b.title+' ('+b.link+')').join(', ')+'.');
  if(features.length)parts.push('Features worked on: '+features.map(f=>{
    const cases=f.cases;
-   return f.project+' - '+f.feature+' ('+cases.length+' test case'+(cases.length===1?'':'s')+': '+cases.map(c=>c.number+' '+c.title).join(', ')+')';
+   return f.feature+' ('+cases.length+' test case'+(cases.length===1?'':'s')+')';
  }).join('; ')+'.');
  return parts.join(' ');
 }
