@@ -35,15 +35,17 @@ function notify(message){const el=$('#toast');el.textContent=message;el.style.di
 function save(){try{localStorage.setItem(storageKey,JSON.stringify(state));storageOK=true;return true}catch(e){storageOK=false;notify('Local storage is unavailable or full. Download a backup to keep your changes.');return false} }
 function scope(){return state.evidence.slice()}
 function migrateWorkspace(){
- const p=state.profile;
- const old=JSON.stringify([p.start,p.end,String(p.project||'').toLowerCase()]);
- if(!state.answers.workspace)state.answers.workspace={...(state.answers[old]||{})};
+ if(!state.answersByYear){
+   const p=state.profile,old=JSON.stringify([p.start,p.end,String(p.project||'').toLowerCase()]);
+   const existing=state.answers.workspace||state.answers[old]||{};
+   state.answersByYear={[objectiveYear()]:{...existing}};
+ }
 }
-function answers(){migrateWorkspace();return state.answers.workspace}
+function answers(){migrateWorkspace();const year=objectiveYear();return state.answersByYear[year]||(state.answersByYear[year]={})}
 function permitted(o){return !o.lead||state.profile.role==='senior'}
 function generated31(){
  const projects=[];
- for(const f of state.evidence.filter(e=>e.type==='feature'&&((e.testCases||[]).length||Number(e.cases)>0))){
+ for(const f of objectiveFeatures()){
    const name=f.project||'Unspecified project';
    let p=projects.find(x=>sameName(x.name,name));
    if(!p){p={name,features:[]};projects.push(p)}
@@ -55,7 +57,7 @@ function generated31(){
  return projects.map(p=>p.name+':\n'+p.features.map(f=>'• '+f.name+' ('+f.count+' test case'+(f.count===1?'':'s')+')').join('\n')).join('\n\n');
 }
 function generated32(){
- const bugs=state.evidence.filter(e=>e.type==='bug');
+ const bugs=objectiveBugs();
  if(!bugs.length)return '';
  const projects=uniqueNames(bugs.map(b=>b.project||'Unspecified project'));
  return 'Identified and logged '+bugs.length+' bug'+(bugs.length===1?'':'s')+' for projects: '+projects.join(', ')+'. Helped identify issues early, improve application quality, and support the delivery of more stable and reliable features.';
@@ -98,7 +100,7 @@ function renderOverview(){
  '<p class="hint" style="margin-top:17px">Showing all logged evidence.<br>Created by Vairavan Thiagarajan (Team Energizers)</p>';
 }
 function evidenceTable(items,editable){
- return '<div class="table-wrap"><table class="evidence-table"><thead><tr><th>Evidence</th>'+(editable?'<th>Project</th><th>Feature</th><th>Result</th>':'')+'<th>Type</th><th>Date</th>'+(editable?'<th>Actions</th>':'')+'</tr></thead><tbody>'+items.map(e=>{
+ return '<div class="table-wrap"><table class="evidence-table"><thead><tr><th>Evidence</th>'+(editable?'<th>Project</th><th>Feature</th><th>Sprint</th><th>Result</th>':'')+'<th>Type</th><th>Date</th>'+(editable?'<th>Actions</th>':'')+'</tr></thead><tbody>'+items.map(e=>{
    const linked=e.type==='bug'?linkedCase(e.testCaseId):null;
    const detail=e.type==='testcase'?e.feature+' · '+e.project+' · '+e.number+' · '+e.result:
      e.type==='legacy'?e.project+' · Add individual test cases':e.project+(e.severity?' · '+e.severity:'')+(linked?' · TC '+linked.number:'');
@@ -108,12 +110,12 @@ function evidenceTable(items,editable){
    const feature=e.feature||(linked?linked.feature:'');
    const sub=editable?(e.type==='testcase'?'TC '+e.number:e.type==='bug'?[e.severity,linked?'TC '+linked.number:''].filter(Boolean).join(' · '):'Add individual test cases'):detail;
    return '<tr><td><strong>'+esc(e.title)+'</strong><small>'+esc(sub)+'</small></td>'+
-   (editable?'<td>'+esc(e.project||'—')+'</td><td>'+esc(feature||'—')+'</td><td>'+(e.type==='testcase'?resultTag(e.result):'—')+'</td>':'')+
+   (editable?'<td>'+esc(e.project||'—')+'</td><td>'+esc(feature||'—')+'</td><td>'+esc(sprintForDate(e.date)?'S'+sprintForDate(e.date).number+' · '+sprintForDate(e.date).year:'—')+'</td><td>'+(e.type==='testcase'?resultTag(e.result):'—')+'</td>':'')+
    '<td><span class="tag '+(e.type==='bug'?'bug':'feature')+'">'+label+'</span></td><td>'+esc(dateLabel(e.date))+'</td>'+
    (editable?'<td><div class="actions"><button class="btn ghost small" '+edit+' aria-label="Edit evidence">'+icon('edit')+'</button><button class="btn ghost small" '+del+' aria-label="Delete evidence">'+icon('trash')+'</button>'+(e.link?'<a class="btn ghost small" href="'+esc(e.link)+'" target="_blank" rel="noopener noreferrer" aria-label="Open evidence link">'+icon('link')+'</a>':'')+'</div></td>':'')+'</tr>';
  }).join('')+'</tbody></table></div>';
 }
-let evidenceProject='',evidenceFeature='',evidenceResult='';
+let evidenceProject='',evidenceFeature='',evidenceResult='',evidenceYear='',evidenceSprint='';
 function resultTag(result){return '<span class="tag result-tag '+(result==='Pass'?'pass':result==='Fail'?'fail':'progress')+'">'+esc(result||'In Progress')+'</span>'}
 function renderEvidence(){
  const rows=evidenceRows();
@@ -121,15 +123,20 @@ function renderEvidence(){
  const projects=uniqueNames(rows.map(e=>e.project));
  const features=uniqueNames(rows.filter(e=>!evidenceProject||sameName(e.project,evidenceProject)).map(featureOf));
  if(evidenceFeature&&!features.some(f=>sameName(f,evidenceFeature)))evidenceFeature='';
- const items=rows.filter(e=>(filter==='all'||e.type===filter||(filter==='testcase'&&e.type==='legacy'))&&
+ const sprintYears=evidenceYear?[Number(evidenceYear)]:availableYears();
+ const sprints=sprintYears.flatMap(sprintList).sort((a,b)=>b.start.localeCompare(a.start));
+ if(evidenceSprint&&!sprints.some(s=>s.key===evidenceSprint))evidenceSprint='';
+ const items=rows.filter(e=>(!evidenceYear||e.date?.slice(0,4)===evidenceYear)&&(!evidenceSprint||sprintForDate(e.date)?.key===evidenceSprint)&&(filter==='all'||e.type===filter||(filter==='testcase'&&e.type==='legacy'))&&
    (!evidenceProject||sameName(e.project,evidenceProject))&&(!evidenceFeature||sameName(featureOf(e),evidenceFeature))&&
    (!evidenceResult||(e.type==='testcase'&&e.result===evidenceResult))&&
    [e.title,e.project,featureOf(e),e.number||'',e.notes||''].join(' ').toLowerCase().includes(search.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date));
- $('#main').innerHTML='<div class="page-heading"><div><h1>Evidence log</h1><p>Manage the bugs and test cases used in your review.</p></div><div class="actions"><button class="btn" data-action="add">'+icon('plus')+' Log Evidence</button></div></div>'+
+ $('#main').innerHTML='<div class="page-heading"><div><h1>Evidence log</h1><p>Manage the bugs and test cases used in your review.</p></div><div class="actions"><button class="btn secondary" data-action="bulk-case">Bulk test case entry</button><button class="btn" data-action="add">'+icon('plus')+' Log Evidence</button></div></div>'+
  '<div class="evidence-filters"><div class="field"><label for="search">Search</label><input id="search" placeholder="Search evidence" value="'+esc(search)+'"></div>'+
  '<div class="field"><label for="filter">Type</label><select id="filter">'+[['all','All types'],['bug','Bugs'],['testcase','Test cases']].map(([v,l])=>'<option value="'+v+'" '+(filter===v?'selected':'')+'>'+l+'</option>').join('')+'</select></div>'+
  '<div class="field"><label for="filter-project">Project</label><select id="filter-project"><option value="">All projects</option>'+projects.map(p=>'<option '+(sameName(p,evidenceProject)?'selected':'')+' value="'+esc(p)+'">'+esc(p)+'</option>').join('')+'</select></div>'+
  '<div class="field"><label for="filter-feature">Feature</label><select id="filter-feature"><option value="">All features</option>'+features.map(f=>'<option '+(sameName(f,evidenceFeature)?'selected':'')+' value="'+esc(f)+'">'+esc(f)+'</option>').join('')+'</select></div>'+
+ '<div class="field"><label for="filter-year">Year</label><select id="filter-year"><option value="">All years</option>'+availableYears().map(y=>'<option value="'+y+'" '+(String(y)===evidenceYear?'selected':'')+'>'+y+'</option>').join('')+'</select></div>'+
+ '<div class="field"><label for="filter-sprint">Sprint</label><select id="filter-sprint"><option value="">All sprints</option>'+sprints.map(sp=>'<option value="'+sp.key+'" '+(sp.key===evidenceSprint?'selected':'')+'>'+esc(sprintLabel(sp))+'</option>').join('')+'</select></div>'+
  '<div class="field"><label for="filter-result">Result</label><select id="filter-result"><option value="">All results</option>'+options(caseResults,evidenceResult)+'</select></div>'+
  '<button class="btn secondary" id="clear-evidence-filters">Clear filters</button></div>'+
  '<section class="panel"><div class="panel-head"><h2>Review evidence</h2><span class="muted">'+items.length+' entries</span></div>'+(items.length?evidenceTable(items,true):emptyState('No matching evidence','Add an entry or adjust your filters.','<button class="btn secondary small" data-action="add">'+icon('plus')+' Log evidence</button>'))+'</section>';
@@ -137,8 +144,10 @@ function renderEvidence(){
  $('#filter').addEventListener('change',e=>{filter=e.target.value;renderEvidence()});
  $('#filter-project').onchange=e=>{evidenceProject=e.target.value;evidenceFeature='';renderEvidence()};
  $('#filter-feature').onchange=e=>{evidenceFeature=e.target.value;renderEvidence()};
+ $('#filter-year').onchange=e=>{evidenceYear=e.target.value;evidenceSprint='';renderEvidence()};
+ $('#filter-sprint').onchange=e=>{evidenceSprint=e.target.value;renderEvidence()};
  $('#filter-result').onchange=e=>{evidenceResult=e.target.value;renderEvidence()};
- $('#clear-evidence-filters').onclick=()=>{search='';filter='all';evidenceProject='';evidenceFeature='';evidenceResult='';renderEvidence()};
+ $('#clear-evidence-filters').onclick=()=>{search='';filter='all';evidenceProject='';evidenceFeature='';evidenceResult='';evidenceYear='';evidenceSprint='';renderEvidence()};
 }
 function renderObjectives(){
  if(!permitted(objectives.find(o=>o.id===selected)))selected='1.1';
@@ -153,11 +162,12 @@ function renderObjectives(){
    (c.choice&&c.choice!=='Yes'?'<label for="reason">Add an explanation</label><textarea id="reason" placeholder="Describe the circumstances">'+esc(c.reason||'')+'</textarea>':'')+'</div>';
  }
  $('#main').innerHTML='<div class="page-heading"><div><h1>Performance objectives</h1><p>Complete the Actual column for your review.</p></div><button class="btn" data-action="preview">'+icon('file')+' Preview & export</button></div>'+
- '<div class="toolbar objective-view-toolbar"><span class="tag '+(state.profile.role==='senior'?'lead':'junior')+'">'+(state.profile.role==='senior'?'Senior View':'Junior View')+'</span><span class="hint">'+completed()+' of '+total+' objectives filled</span><button class="btn ghost small" data-page="settings">Workspace settings</button></div>'+
+ '<div class="toolbar objective-view-toolbar"><span class="tag '+(state.profile.role==='senior'?'lead':'junior')+'">'+(state.profile.role==='senior'?'Senior View':'Junior View')+'</span><span class="hint">'+completed()+' of '+total+' objectives filled</span><label class="year-control">Review year <select id="objective-year">'+availableYears().map(y=>'<option value="'+y+'" '+(String(y)===objectiveYear()?'selected':'')+'>'+y+'</option>').join('')+'</select></label><button class="btn ghost small" data-page="settings">Workspace settings</button></div>'+
  '<div class="objective-layout"><section class="panel"><div class="panel-head"><h3>Objectives</h3></div><div class="objective-nav">'+objectives.map(x=>'<button class="objective-link '+(selected===x.id?'active':'')+'" data-objective="'+x.id+'" '+(!permitted(x)?'disabled style="opacity:.55"':'')+'><b>'+x.id+'</b><span>'+esc(x.title)+(x.lead?' · Lead':'')+'</span>'+(permitted(x)&&value(x.id).trim()?'<b class="mark">✓</b>':'')+'</button>').join('')+'</div></section>'+
  '<section class="panel objective-detail"><span class="tag '+(o.lead?'lead':'junior')+'">'+(o.lead?'Lead objective':'Employee objective')+'</span><h2>'+o.id+' '+esc(o.title)+'</h2><p class="muted">'+esc(o.description)+'</p><div class="target-box"><b>Target</b>'+esc(o.target)+'</div>'+extra+
  '<div class="field" style="margin-top:16px"><label for="actual">Actual</label><textarea id="actual" rows="8" '+(o.id==='3.2'?'readonly':'')+' placeholder="Describe your contribution during the review period">'+esc(v)+'</textarea><small>'+(o.id==='3.2'?'Calculated from your logged bugs by project.':auto?'Generated text can be edited. Your edits are saved locally.':'Your answer is saved automatically on this device.')+'</small></div>'+
  '<div class="inline-actions">'+(['3.1','3.6'].includes(o.id)?'<button class="btn secondary small" data-action="regenerate">Use generated text</button>':'')+'<button class="btn secondary small" data-action="next">Next objective '+icon('chevron')+'</button></div></section></div>';
+ $('#objective-year').onchange=e=>{migrateWorkspace();state.objectiveYear=e.target.value;save();renderObjectives()};
  $('#actual').addEventListener('input',e=>{answers()[selected]=e.target.value;save()});
  document.querySelectorAll('input[name="compliance"]').forEach(el=>el.addEventListener('change',e=>{
    const a=answers();a.compliance={...(a.compliance||{}),choice:e.target.value};delete a['3.6'];save();renderObjectives();
@@ -208,11 +218,11 @@ function preview(){
 function download(blob,name){
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
-async function backup(){
+async function backup(month){
  try{
-   const snapshot=JSON.parse(JSON.stringify(state));
+   const snapshot=month?monthlySnapshot(month):JSON.parse(JSON.stringify(state));
    snapshot.matrixOriginals=await backupMatrixImages(snapshot);
-   download(new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'}),'Traze-backup-'+today()+'.json');
+   download(new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'}),(month?monthName(month)+' Backup - Traze.json':'Traze-backup-'+today()+'.json'));
    notify('Backup downloaded');
  }catch(err){notify(err.message||'Unable to back up screenshots.')}
 }
@@ -223,8 +233,8 @@ async function restoreFile(e){
    if(d.version!==1||!p||!['junior','senior'].includes(p.role)||!Array.isArray(d.evidence)||!d.answers||typeof d.answers!=='object')throw Error();
    if(d.evidence.some(x=>!x||!['bug','feature'].includes(x.type)||typeof x.title!=='string'||typeof x.project!=='string'||typeof x.date!=='string'||typeof x.id!=='string'||(x.link&&!validLink(x.link))))throw Error();
    if(typeof p.name!=='string')throw Error();
-   confirmModal('Restore backup','This replaces the current workspace with the selected backup.',async()=>{
-     try{await restoreMatrixImages(d);const previous=state;state=d;migrateWorkspace();if(!save()){state=previous;return}render();notify('Backup restored')}
+   confirmModal('Restore backup',d.backupMonth?'This adds missing evidence from the monthly backup. Existing entries are kept.':'This replaces the current workspace with the selected backup.',async()=>{
+     try{await restoreMatrixImages(d);const previous=JSON.parse(JSON.stringify(state));if(d.backupMonth)mergeMonthlyBackup(d);else state=d;migrateWorkspace();if(!save()){state=previous;return}render();notify('Backup restored')}
      catch(err){notify(err.message||'Unable to restore screenshots.')}
    });
  }catch(err){notify('This file is not a valid Traze backup.')}
@@ -330,6 +340,7 @@ document.addEventListener('click',e=>{
    case 'add':evidenceModal();break;
    case 'log-bug':bugModal();break;
    case 'log-case':testCaseModal();break;
+   case 'bulk-case':bulkCaseModal();break;
    case 'excel':exportMatrix();break;
    case 'close':closeModal();break;
    case 'preview':preview();break;
@@ -343,3 +354,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modalKind)closeModal()});
 $('#profile').addEventListener('click',()=>{page='settings';closeModal();render();window.scrollTo(0,0)});
 render();
+// Check while the workspace is open and when returning to it after month end.
+setTimeout(checkBackupReminder,700);
+setInterval(checkBackupReminder,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkBackupReminder()});

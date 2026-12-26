@@ -46,3 +46,13 @@ For multiple selected features, choose one worksheet with a table for each featu
 Screenshots can be uploaded or pasted with Ctrl+V / Command+V after focusing Paste screenshot. New screenshots retain their original resolution in browser IndexedDB and JSON backups; Excel embeds the original image at a small display size. Select the image in Excel and drag a corner to enlarge it, or copy it into an image viewer. Older screenshots retain the quality of their originally saved copy.
 
 Each screenshot can be up to 20 MB. Browser storage capacity varies by browser and device. JSON backups include the saved original screenshots. Updates at the same site address preserve browser data under normal conditions. Clearing site data or switching browsers can make the workspace unavailable, so keep a backup. Excel exports omit frozen panes to avoid a divider extending past the table.
+
+## Years, sprints and bulk entry
+
+The Evidence log can filter by calendar year and sprint. Sprint 1 of 2027 runs January 6–19, with subsequent sprints starting every 14 days. Sprints continue across year boundaries. A sprint belongs to the year in which it starts. The year filter uses the evidence work date, so combining it with a sprint shows the matching days in that calendar year.
+
+Performance objectives has a Review year selector. Generated summaries and saved answers are scoped to that calendar year. Existing answers from older versions are assigned to the initially selected year and remain editable.
+
+Use Bulk test case entry in the Evidence log to add multiple cases with a shared project, feature and work date. Duplicate case numbers within the feature and project are checked before saving.
+
+Traze offers a monthly backup on the last day of the month or the next time it is opened after month end. Choosing No dismisses that month's reminder. Monthly backups use names such as `Jan Backup - Traze.json` and include that month's evidence, screenshots and any linked cases needed for its bugs. Restoring a monthly backup adds missing evidence. The Settings backup remains a full workspace backup.
