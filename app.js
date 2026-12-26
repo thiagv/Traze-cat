@@ -43,24 +43,29 @@ function migrateWorkspace(){
 }
 function answers(){migrateWorkspace();const year=objectiveYear();return state.answersByYear[year]||(state.answersByYear[year]={})}
 function permitted(o){return !o.lead||state.profile.role==='senior'}
+function naturalList(names){
+ return names.length<2?(names[0]||''):names.length===2?names.join(' and '):names.slice(0,-1).join(', ')+', and '+names.at(-1);
+}
 function generated31(){
  const projects=[];
  for(const f of objectiveFeatures()){
    const name=f.project||'Unspecified project';
    let p=projects.find(x=>sameName(x.name,name));
    if(!p){p={name,features:[]};projects.push(p)}
-   const count=(f.testCases||[]).length||Number(f.cases)||0;
-   let feature=p.features.find(x=>sameName(x.name,f.title));
-   if(feature)feature.count+=count;
-   else p.features.push({name:f.title,count});
+   if(!p.features.some(x=>sameName(x,f.title)))p.features.push(f.title);
  }
- return projects.map(p=>p.name+':\n'+p.features.map(f=>'• '+f.name+' ('+f.count+' test case'+(f.count===1?'':'s')+')').join('\n')).join('\n\n');
+ if(!projects.length)return '';
+ const multiple=projects.reduce((n,p)=>n+p.features.length,0)>1;
+ return 'Contributed to '+(multiple?'multiple features':'a feature')+' across '+(projects.length===1?'the '+projects[0].name+' project':'the '+naturalList(projects.map(p=>p.name))+' projects')+', taking ownership of assigned tasks and ensuring quality deliverables.\n'+
+ projects.map(p=>'• '+p.name+': Worked on '+naturalList(p.features)+'.').join('\n')+
+ '\nCollaborated with team members to address issues, validate changes, and keep project activities on track.';
 }
 function generated32(){
  const bugs=objectiveBugs();
  if(!bugs.length)return '';
  const projects=uniqueNames(bugs.map(b=>b.project||'Unspecified project'));
- return 'Identified and logged '+bugs.length+' bug'+(bugs.length===1?'':'s')+' for projects: '+projects.join(', ')+'. Helped identify issues early, improve application quality, and support the delivery of more stable and reliable features.';
+ const names=naturalList(projects.map(p=>p+' project'));
+ return 'Identified and logged '+bugs.length+' defect'+(bugs.length===1?'':'s')+' while working on the '+names+' through thorough testing and validation. Helped identify issues early, improve application quality, and support the delivery of more stable and reliable features.';
 }
 function generated36(a){
  if(!a.choice)return '';
@@ -88,10 +93,10 @@ function heroArt(){return '<svg class="hero-art" viewBox="0 0 400 230" preserveA
 function stat(label,num,foot,i){return '<div class="stat"><div class="stat-top">'+label+'<span class="stat-icon">'+icon(i)+'</span></div><div class="stat-value">'+num+'</div><div class="stat-foot">'+foot+'</div></div>'}
 function emptyState(title,desc,button){return '<div class="empty"><div class="empty-icon">'+icon('log')+'</div><strong>'+title+'</strong><p>'+desc+'</p>'+button+'</div>'}
 function renderOverview(){
- const items=evidenceRows(), bugs=items.filter(e=>e.type==='bug').length, features=items.filter(e=>e.type==='testcase').length, total=objectives.filter(permitted).length, done=completed(),pct=Math.round(done/total*100);
+ const items=evidenceRows(),year=today().slice(0,4),yearItems=items.filter(e=>e.date?.slice(0,4)===year), bugs=yearItems.filter(e=>e.type==='bug').length, features=yearItems.filter(e=>e.type==='testcase').length, total=objectives.filter(permitted).length, done=completed(),pct=Math.round(done/total*100);
  $('#main').innerHTML='<div class="page-heading"><div><h1>Work overview</h1><p>Track your evidence and prepare your performance review.</p></div></div>'+
  '<section class="hero"><div class="hero-content"><div class="eyebrow">EVIDENCE WORKSPACE</div><h2>Your work, on record.</h2><p>Capture bugs and features as you work. Turn your evidence into performance objectives when review time comes.</p><button class="btn" data-action="add">'+icon('plus')+' Log evidence</button></div>'+heroArt()+'</section>'+
- '<div class="stat-grid">'+stat('Bugs logged',bugs,'Across all logged evidence','bug')+stat('Test cases logged',features,'Across all logged evidence','feature')+stat('Objectives ready',done+'/'+total,pct+'% complete','target')+'</div>'+
+ '<div class="stat-grid">'+stat('Bugs logged',bugs,'For '+year,'bug')+stat('Test cases logged',features,'For '+year,'feature')+stat('Objectives ready',done+'/'+total,pct+'% complete','target')+'</div>'+
  '<div class="dashboard-grid"><section class="panel"><div class="panel-head"><h2>Recent evidence</h2><button class="btn secondary small" data-page="evidence">View log '+icon('chevron')+'</button></div>'+
  (items.length?evidenceTable(items.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5),false):emptyState('No evidence yet','Log your first bug or feature to start building your review record.','<button class="btn secondary small" data-action="add">'+icon('plus')+' Add evidence</button>'))+
  '</section><section class="panel"><div class="panel-head"><h2>Review readiness</h2><span class="square-icon">'+icon('target')+'</span></div><div class="panel-body"><div class="progress-label"><span>Objectives completed</span><span>'+pct+'%</span></div><div class="progress-line"><span style="width:'+pct+'%"></span></div>'+
@@ -104,7 +109,7 @@ function evidenceTable(items,editable){
    const linked=e.type==='bug'?linkedCase(e.testCaseId):null;
    const detail=e.type==='testcase'?e.feature+' · '+e.project+' · '+e.number+' · '+e.result:
      e.type==='legacy'?e.project+' · Add individual test cases':e.project+(e.severity?' · '+e.severity:'')+(linked?' · TC '+linked.number:'');
-   const label=e.type==='bug'?'Bug':e.type==='legacy'?'Feature setup':editable?'TC':'Test case';
+   const label=e.type==='bug'?'Bug':e.type==='legacy'?'Feature setup':'TC';
    const edit=e.type==='testcase'?'data-case-edit="'+esc(e.id)+'"':e.type==='legacy'?'data-legacy="'+esc(e.id)+'"':'data-edit="'+esc(e.id)+'"';
    const del=e.type==='testcase'?'data-case-delete="'+esc(e.id)+'"':'data-delete="'+esc(e.id)+'"';
    const feature=e.feature||(linked?linked.feature:'');
@@ -165,7 +170,7 @@ function renderObjectives(){
  '<div class="toolbar objective-view-toolbar"><span class="tag '+(state.profile.role==='senior'?'lead':'junior')+'">'+(state.profile.role==='senior'?'Senior View':'Junior View')+'</span><span class="hint">'+completed()+' of '+total+' objectives filled</span><label class="year-control">Review year <select id="objective-year">'+availableYears().map(y=>'<option value="'+y+'" '+(String(y)===objectiveYear()?'selected':'')+'>'+y+'</option>').join('')+'</select></label><button class="btn ghost small" data-page="settings">Workspace settings</button></div>'+
  '<div class="objective-layout"><section class="panel"><div class="panel-head"><h3>Objectives</h3></div><div class="objective-nav">'+objectives.map(x=>'<button class="objective-link '+(selected===x.id?'active':'')+'" data-objective="'+x.id+'" '+(!permitted(x)?'disabled style="opacity:.55"':'')+'><b>'+x.id+'</b><span>'+esc(x.title)+(x.lead?' · Lead':'')+'</span>'+(permitted(x)&&value(x.id).trim()?'<b class="mark">✓</b>':'')+'</button>').join('')+'</div></section>'+
  '<section class="panel objective-detail"><span class="tag '+(o.lead?'lead':'junior')+'">'+(o.lead?'Lead objective':'Employee objective')+'</span><h2>'+o.id+' '+esc(o.title)+'</h2><p class="muted">'+esc(o.description)+'</p><div class="target-box"><b>Target</b>'+esc(o.target)+'</div>'+extra+
- '<div class="field" style="margin-top:16px"><label for="actual">Actual</label><textarea id="actual" rows="8" '+(o.id==='3.2'?'readonly':'')+' placeholder="Describe your contribution during the review period">'+esc(v)+'</textarea><small>'+(o.id==='3.2'?'Calculated from your logged bugs by project.':auto?'Generated text can be edited. Your edits are saved locally.':'Your answer is saved automatically on this device.')+'</small></div>'+
+ '<div class="field" style="margin-top:16px"><label for="actual">Actual</label><textarea id="actual" rows="8" '+(o.id==='3.2'?'readonly':'')+' placeholder="Describe your contribution during the review period">'+esc(v)+'</textarea><small>'+(o.id==='3.2'?'Calculated from your logged defects for the selected year.':auto?'Generated text can be edited. Your edits are saved locally.':'Your answer is saved automatically on this device.')+'</small></div>'+
  '<div class="inline-actions">'+(['3.1','3.6'].includes(o.id)?'<button class="btn secondary small" data-action="regenerate">Use generated text</button>':'')+'<button class="btn secondary small" data-action="next">Next objective '+icon('chevron')+'</button></div></section></div>';
  $('#objective-year').onchange=e=>{migrateWorkspace();state.objectiveYear=e.target.value;save();renderObjectives()};
  $('#actual').addEventListener('input',e=>{answers()[selected]=e.target.value;save()});

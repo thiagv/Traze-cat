@@ -128,3 +128,7 @@ main{max-width:1500px;margin:0 auto;padding:30px 34px 50px}.page-heading{display
 .matrix-group-arrow svg{width:16px;height:16px}
 .matrix-group[open] .matrix-group-arrow{transform:rotate(180deg)}
 .matrix-group[open] .matrix-group-summary{border-bottom:1px solid var(--line)}
+
+.matrix-feature-select{display:flex;align-items:center;cursor:pointer}
+.matrix-feature-check{width:17px;height:17px;accent-color:#9b7800;margin:0}
+.matrix-group-title{flex:1}
