@@ -5,7 +5,7 @@ const paths = {
  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
  log:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
- settings:'<path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m10 3-.6 2.1-2 .9-2-.8-2 3.4 1.7 1.5v2l-1.7 1.5 2 3.4 2-.8 2 .9.6 2.1h4l.6-2.1 2-.9 2 .8 2-3.4-1.7-1.5v-2l1.7-1.5-2-3.4-2 .8-2-.9L14 3Z"/>',
+ settings:'<circle cx="12" cy="12" r="3.2"/><polygon points="8.94,4.61 10.32,4.18 10.44,2.12 13.56,2.12 13.68,4.18 15.06,4.61 15.06,4.61 16.34,5.28 17.88,3.91 20.09,6.12 18.72,7.66 19.39,8.94 19.39,8.94 19.82,10.32 21.88,10.44 21.88,13.56 19.82,13.68 19.39,15.06 19.39,15.06 18.72,16.34 20.09,17.88 17.88,20.09 16.34,18.72 15.06,19.39 15.06,19.39 13.68,19.82 13.56,21.88 10.44,21.88 10.32,19.82 8.94,19.39 8.94,19.39 7.66,18.72 6.12,20.09 3.91,17.88 5.28,16.34 4.61,15.06 4.61,15.06 4.18,13.68 2.12,13.56 2.12,10.44 4.18,10.32 4.61,8.94 4.61,8.94 5.28,7.66 3.91,6.12 6.12,3.91 7.66,5.28 8.94,4.61"/>',
  box:'<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18M8 5V3m8 2V3"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
  bug:'<rect x="7" y="7" width="10" height="13" rx="5"/><path d="M9 7 7 3m8 4 2-4M3 10h4m10 0h4M3 15h4m10 0h4M6 21l3-3m9 3-3-3M12 8v11"/>',
@@ -102,7 +102,7 @@ function renderOverview(){
  '</section><section class="panel"><div class="panel-head"><h2>Review readiness</h2><span class="square-icon">'+icon('target')+'</span></div><div class="panel-body"><div class="progress-label"><span>Objectives completed</span><span>'+pct+'%</span></div><div class="progress-line"><span style="width:'+pct+'%"></span></div>'+
  [[items.length>0,'Evidence recorded'],[done>0,'Objectives started'],[done===total,'All available objectives filled']].map(([ok,t])=>'<div class="check-row '+(ok?'done':'')+'">'+icon(ok?'done':'circle')+t+'</div>').join('')+
  '<button class="btn secondary full" data-page="objectives">Open objectives '+icon('chevron')+'</button></div></section></div>'+
- '<p class="hint" style="margin-top:17px">Showing all logged evidence.<br>Created by Vairavan Thiagarajan (Team Energizers)</p>';
+ '<p class="hint" style="margin-top:17px">Showing all logged evidence.<br>Traze created by Vairavan Thiagarajan (Team Energizers)</p>';
 }
 function evidenceTable(items,editable){
  return '<div class="table-wrap"><table class="evidence-table"><thead><tr><th>Evidence</th>'+(editable?'<th>Project</th><th>Feature</th><th>Sprint</th><th>Result</th>':'')+'<th>Type</th><th>Date</th>'+(editable?'<th>Actions</th>':'')+'</tr></thead><tbody>'+items.map(e=>{
