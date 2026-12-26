@@ -91,25 +91,47 @@ function renderOverview(){
  '<p class="hint" style="margin-top:17px">Showing all logged evidence.</p>';
 }
 function evidenceTable(items,editable){
- return '<div class="table-wrap"><table><thead><tr><th>Evidence</th><th>Type</th><th>Date</th>'+(editable?'<th>Actions</th>':'')+'</tr></thead><tbody>'+items.map(e=>{
+ return '<div class="table-wrap"><table class="evidence-table"><thead><tr><th>Evidence</th>'+(editable?'<th>Project</th><th>Feature</th><th>Result</th>':'')+'<th>Type</th><th>Date</th>'+(editable?'<th>Actions</th>':'')+'</tr></thead><tbody>'+items.map(e=>{
    const linked=e.type==='bug'?linkedCase(e.testCaseId):null;
    const detail=e.type==='testcase'?e.feature+' · '+e.project+' · '+e.number+' · '+e.result:
      e.type==='legacy'?e.project+' · Add individual test cases':e.project+(e.severity?' · '+e.severity:'')+(linked?' · TC '+linked.number:'');
    const label=e.type==='bug'?'Bug':e.type==='legacy'?'Feature setup':'Test case';
    const edit=e.type==='testcase'?'data-case-edit="'+esc(e.id)+'"':e.type==='legacy'?'data-legacy="'+esc(e.id)+'"':'data-edit="'+esc(e.id)+'"';
    const del=e.type==='testcase'?'data-case-delete="'+esc(e.id)+'"':'data-delete="'+esc(e.id)+'"';
-   return '<tr><td><strong>'+esc(e.title)+'</strong><small>'+esc(detail)+'</small></td><td><span class="tag '+(e.type==='bug'?'bug':'feature')+'">'+label+'</span></td><td>'+esc(dateLabel(e.date))+'</td>'+
+   const feature=e.feature||(linked?linked.feature:'');
+   const sub=editable?(e.type==='testcase'?'TC '+e.number:e.type==='bug'?[e.severity,linked?'TC '+linked.number:''].filter(Boolean).join(' · '):'Add individual test cases'):detail;
+   return '<tr><td><strong>'+esc(e.title)+'</strong><small>'+esc(sub)+'</small></td>'+
+   (editable?'<td>'+esc(e.project||'—')+'</td><td>'+esc(feature||'—')+'</td><td>'+(e.type==='testcase'?resultTag(e.result):'—')+'</td>':'')+
+   '<td><span class="tag '+(e.type==='bug'?'bug':'feature')+'">'+label+'</span></td><td>'+esc(dateLabel(e.date))+'</td>'+
    (editable?'<td><div class="actions"><button class="btn ghost small" '+edit+' aria-label="Edit evidence">'+icon('edit')+'</button><button class="btn ghost small" '+del+' aria-label="Delete evidence">'+icon('trash')+'</button>'+(e.link?'<a class="btn ghost small" href="'+esc(e.link)+'" target="_blank" rel="noopener noreferrer" aria-label="Open evidence link">'+icon('link')+'</a>':'')+'</div></td>':'')+'</tr>';
  }).join('')+'</tbody></table></div>';
 }
+let evidenceProject='',evidenceFeature='',evidenceResult='';
+function resultTag(result){return '<span class="tag result-tag '+(result==='Pass'?'pass':result==='Fail'?'fail':'progress')+'">'+esc(result||'In Progress')+'</span>'}
 function renderEvidence(){
- const items=evidenceRows().filter(e=>(filter==='all'||e.type===filter||(filter==='testcase'&&e.type==='legacy'))&&
-   [e.title,e.project,e.feature||'',e.number||'',e.notes||''].join(' ').toLowerCase().includes(search.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date));
+ const rows=evidenceRows();
+ const featureOf=e=>e.feature||(e.type==='bug'&&e.testCaseId?linkedCase(e.testCaseId)?.feature:'')||'';
+ const projects=uniqueNames(rows.map(e=>e.project));
+ const features=uniqueNames(rows.filter(e=>!evidenceProject||sameName(e.project,evidenceProject)).map(featureOf));
+ if(evidenceFeature&&!features.some(f=>sameName(f,evidenceFeature)))evidenceFeature='';
+ const items=rows.filter(e=>(filter==='all'||e.type===filter||(filter==='testcase'&&e.type==='legacy'))&&
+   (!evidenceProject||sameName(e.project,evidenceProject))&&(!evidenceFeature||sameName(featureOf(e),evidenceFeature))&&
+   (!evidenceResult||(e.type==='testcase'&&e.result===evidenceResult))&&
+   [e.title,e.project,featureOf(e),e.number||'',e.notes||''].join(' ').toLowerCase().includes(search.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date));
  $('#main').innerHTML='<div class="page-heading"><div><h1>Evidence log</h1><p>Manage the bugs and test cases used in your review.</p></div><div class="actions"><button class="btn" data-action="add">'+icon('plus')+' Log Evidence</button></div></div>'+
- '<div class="toolbar"><input id="search" aria-label="Search evidence" placeholder="Search evidence, feature or project" value="'+esc(search)+'"><select id="filter" aria-label="Filter evidence type">'+[['all','All types'],['bug','Bugs'],['testcase','Test cases']].map(([v,l])=>'<option value="'+v+'" '+(filter===v?'selected':'')+'>'+l+'</option>').join('')+'</select></div>'+
+ '<div class="evidence-filters"><div class="field"><label for="search">Search</label><input id="search" placeholder="Search evidence" value="'+esc(search)+'"></div>'+
+ '<div class="field"><label for="filter">Type</label><select id="filter">'+[['all','All types'],['bug','Bugs'],['testcase','Test cases']].map(([v,l])=>'<option value="'+v+'" '+(filter===v?'selected':'')+'>'+l+'</option>').join('')+'</select></div>'+
+ '<div class="field"><label for="filter-project">Project</label><select id="filter-project"><option value="">All projects</option>'+projects.map(p=>'<option '+(sameName(p,evidenceProject)?'selected':'')+' value="'+esc(p)+'">'+esc(p)+'</option>').join('')+'</select></div>'+
+ '<div class="field"><label for="filter-feature">Feature</label><select id="filter-feature"><option value="">All features</option>'+features.map(f=>'<option '+(sameName(f,evidenceFeature)?'selected':'')+' value="'+esc(f)+'">'+esc(f)+'</option>').join('')+'</select></div>'+
+ '<div class="field"><label for="filter-result">Result</label><select id="filter-result"><option value="">All results</option>'+options(caseResults,evidenceResult)+'</select></div>'+
+ '<button class="btn secondary" id="clear-evidence-filters">Clear filters</button></div>'+
  '<section class="panel"><div class="panel-head"><h2>Review evidence</h2><span class="muted">'+items.length+' entries</span></div>'+(items.length?evidenceTable(items,true):emptyState('No matching evidence','Add an entry or adjust your filters.','<button class="btn secondary small" data-action="add">'+icon('plus')+' Log evidence</button>'))+'</section>';
  $('#search').addEventListener('input',e=>{search=e.target.value;const pos=e.target.selectionStart;renderEvidence();$('#search').focus();$('#search').setSelectionRange(pos,pos)});
  $('#filter').addEventListener('change',e=>{filter=e.target.value;renderEvidence()});
+ $('#filter-project').onchange=e=>{evidenceProject=e.target.value;evidenceFeature='';renderEvidence()};
+ $('#filter-feature').onchange=e=>{evidenceFeature=e.target.value;renderEvidence()};
+ $('#filter-result').onchange=e=>{evidenceResult=e.target.value;renderEvidence()};
+ $('#clear-evidence-filters').onclick=()=>{search='';filter='all';evidenceProject='';evidenceFeature='';evidenceResult='';renderEvidence()};
 }
 function renderObjectives(){
  if(!permitted(objectives.find(o=>o.id===selected)))selected='1.1';

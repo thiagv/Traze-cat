@@ -40,3 +40,5 @@ Bugs record severity and can optionally link to a test case. For an unlinked bug
 Performance Objectives calculates the test case count for each feature automatically and lists the feature name with its count. Older feature records with only a count remain visible for adding individual cases.
 
 Open Traceability Matrix to select test cases, enter the workbook heading and optionally add screenshots and comments. Export Excel includes linked bug URLs and severity, colors result cells, and places screenshots within their rows. Empty screenshot and comment fields remain blank. Matrix details are stored with the test cases and included in JSON backups. They do not appear in the Word objectives document.
+
+For multiple selected features, choose one worksheet with a table for each feature or a separate worksheet for each feature. The Excel File name controls the download name and each table heading uses the feature name. Evidence Log includes project, feature and result columns with corresponding filters.
