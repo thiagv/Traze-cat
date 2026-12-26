@@ -118,7 +118,7 @@ function buildEvidenceWorkbook(heading,cases){
  const xf=(fontId,fillId,borderId,center=false)=>'<xf numFmtId="0" fontId="'+fontId+'" fillId="'+fillId+'" borderId="'+borderId+'" xfId="0" applyAlignment="1" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center" horizontal="'+(center?'center':'left')+'" wrapText="1"/></xf>';
  const edge=n=>'<'+n+' style="thin"><color rgb="FF9CA3AA"/></'+n+'>';
  const styles=decl+'<styleSheet xmlns="'+ns+'"><fonts count="2">'+font()+font(true)+'</fonts>'+
- '<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+['E5E7EB','D3E4F4','DDF2D8','FADDDD','FFF1BA'].map(fill).join('')+'</fills>';
+ '<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+['D3E4F4','D3E4F4','DDF2D8','FADDDD','FFF1BA'].map(fill).join('')+'</fills>';
  // The two standard fills plus the five colors above.
  const styleXml=styles.replace('<fills count="6">','<fills count="7">')+
  '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>'+['left','right','top','bottom'].map(edge).join('')+'<diagonal/></border></borders>'+
